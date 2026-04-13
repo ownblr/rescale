@@ -1,0 +1,68 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg:             #0c0c12;
+  --surface:        #13131c;
+  --surface-raised: #1c1c28;
+  --border-subtle:  #2a2a38;
+  --border:         #3d3d52;
+  --text-primary:   #f4f4f8;
+  --text-secondary: #a8a8bc;
+  --text-muted:     #6e6e88;
+  --accent:         #8b5cf6;
+  --accent-hover:   #7c3aed;
+  --accent-muted:   rgba(139, 92, 246, 0.16);
+  --control-bg:     #222230;
+  --control-border: #4b4b64;
+  --success:        #34d399;
+  --warning:        #fbbf24;
+  --danger:         #f87171;
+  --info:           #60a5fa;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: var(--surface);
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--control-border);
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--text-muted);
+}
+
+select option {
+  background: var(--control-bg);
+  color: var(--text-primary);
+}
+
+/**
+ * Scroll areas that must match app chrome (Firefox + WebKit).
+ * Single gray thumb on surface track — avoids system “light” scrollbars in nested overflow.
+ */
+.scrollbar-app {
+  scrollbar-width: thin;
+  scrollbar-color: var(--control-border) var(--surface);
+}
+.scrollbar-app::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+.scrollbar-app::-webkit-scrollbar-track {
+  background: var(--surface);
+  border-radius: 4px;
+}
+.scrollbar-app::-webkit-scrollbar-thumb {
+  background: var(--control-border);
+  border-radius: 4px;
+}
+.scrollbar-app::-webkit-scrollbar-thumb:hover {
+  background: var(--text-muted);
+}

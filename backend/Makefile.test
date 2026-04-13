@@ -1,0 +1,4 @@
+.PHONY: test
+
+test:
+	DJANGO_SETTINGS_MODULE=config.settings.test python -m pytest jobs/tests/ -v --tb=short --no-header -p no:cacheprovider

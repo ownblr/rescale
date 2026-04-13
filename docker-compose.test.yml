@@ -1,0 +1,116 @@
+# Full stack + Playwright E2E (used by: make test)
+
+services:
+
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-jobdash}
+      POSTGRES_USER: ${POSTGRES_USER:-jobdash}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-jobdash}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-jobdash}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  migrate:
+    build:
+      context: ./backend
+    command: >
+      python manage.py migrate
+        --settings=config.settings.production
+        --noinput
+    environment: &test-env
+      POSTGRES_DB: ${POSTGRES_DB:-jobdash}
+      POSTGRES_USER: ${POSTGRES_USER:-jobdash}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-jobdash}
+      POSTGRES_HOST: db
+      POSTGRES_PORT: "5432"
+      SECRET_KEY: ${SECRET_KEY:-changeme-in-production}
+      DJANGO_SETTINGS_MODULE: config.settings.production
+      ALLOWED_HOSTS: localhost,127.0.0.1,backend,stream,frontend
+      CORS_ALLOWED_ORIGINS: http://frontend:80
+      TESTING: "True"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: on-failure
+
+  backend:
+    build:
+      context: ./backend
+    command: >
+      gunicorn config.wsgi:application
+        --bind 0.0.0.0:8000
+        --workers 4
+        --worker-class sync
+        --timeout 30
+    environment:
+      <<: *test-env
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8000/health/ || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  stream:
+    build:
+      context: ./backend
+    command: >
+      daphne config.asgi:application
+        --bind 0.0.0.0
+        --port 8001
+        --ping-interval 20
+        --ping-timeout 30
+    environment:
+      <<: *test-env
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8001/health/ || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  frontend:
+    build:
+      context: ./frontend
+    depends_on:
+      backend:
+        condition: service_healthy
+      stream:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "wget -q -O /dev/null http://127.0.0.1:80/health/ || exit 1",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  playwright:
+    build:
+      context: ./e2e
+    environment:
+      TEST_BASE_URL: http://frontend:80
+    depends_on:
+      frontend:
+        condition: service_healthy
+    volumes:
+      - ./e2e/playwright-report:/e2e/playwright-report
+    restart: "no"
+
+volumes:
+  postgres_data:
